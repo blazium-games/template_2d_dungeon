@@ -1,14 +1,32 @@
 name: Sync catalog
 
+# After this starter's Release workflow passes on the default branch, pin the new commit in
+# blazium-games/blazium-templates (catalog/starters.lock.json). That push to the catalog's
+# master runs its "Release starters" workflow, which zips the starter and uploads the zip,
+# docs/media/screenshot.png, preview.mp4 and header.png to cdn.blazium.app/starters/<version>/.
+# Nothing runs for pull requests or other branches.
+
 on:
-  push:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
     branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: sync-catalog
+  cancel-in-progress: false
+
 jobs:
   sync:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps:
       - name: Require catalog token
@@ -19,7 +37,7 @@ jobs:
           set -euo pipefail
           if [ -z "$TOKEN" ]; then
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "BLAZIUM_TEMPLATES_TOKEN is not set, so this push did not open a catalog pull request."
+            echo "BLAZIUM_TEMPLATES_TOKEN is not set, so the catalog was not updated."
             exit 0
           fi
           echo "present=true" >> "$GITHUB_OUTPUT"
@@ -31,47 +49,62 @@ jobs:
           token: ${{ secrets.BLAZIUM_TEMPLATES_TOKEN }}
           path: catalog-repo
           ref: master
+          fetch-depth: 0
 
-      - name: Update lock and open pull request
+      - name: Pin this commit in the catalog lock
         if: steps.token.outputs.present == 'true'
         env:
           GH_TOKEN: ${{ secrets.BLAZIUM_TEMPLATES_TOKEN }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          cd catalog-repo
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          pin() {
+            python3 - <<'PY'
           import json, os
           from pathlib import Path
-          path = Path("catalog-repo/catalog/starters.lock.json")
+          path = Path("catalog/starters.lock.json")
           lock = json.loads(path.read_text(encoding="utf-8"))
           name = os.environ["NAME"]
           sha = os.environ["SHA"]
-          found = False
           for entry in lock["starters"]:
               if entry.get("name") == name:
                   entry["sha"] = sha
-                  found = True
                   break
-          if not found:
+          else:
               raise SystemExit(f"{name} is not in the lock file")
           path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
           PY
-          cd catalog-repo
-          git add catalog/starters.lock.json
-          if git diff --cached --quiet; then
-            echo "lock already records ${SHA}"
-            exit 0
-          fi
-          git -c user.email="41898282+github-actions[bot]@users.noreply.github.com" -c user.name="github-actions[bot]" commit -m "Update ${NAME} to ${SHA::12}."
+          }
+          # Other starters may merge at the same moment, so rebase and retry the direct push.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin master
+            git reset --hard origin/master
+            pin
+            git add catalog/starters.lock.json
+            if git diff --cached --quiet; then
+              echo "lock already records ${SHA}"
+              exit 0
+            fi
+            git commit -m "Update ${NAME} to ${SHA::12}."
+            if git push origin HEAD:master; then
+              echo "pinned ${NAME} at ${SHA}; the catalog release runs from this push"
+              exit 0
+            fi
+            echo "push attempt ${attempt} was rejected; retrying"
+            sleep $((attempt * 5))
+          done
+          # master is protected or kept moving: fall back to a pull request.
           branch="sync/${NAME}"
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            git push origin --delete "$branch"
-          fi
-          git push origin "HEAD:${branch}"
+          git push --force origin "HEAD:${branch}"
           existing="$(gh pr list --repo blazium-games/blazium-templates --head "$branch" --base master --state open --json number --jq '.[0].number')"
           if [ -n "$existing" ]; then
             echo "updated PR ${existing}"
             exit 0
           fi
-          gh pr create --repo blazium-games/blazium-templates --base master --head "$branch" --title "Update ${NAME}" --body "Set ${NAME} to ${SHA} so the next catalog release publishes this commit."
+          gh pr create --repo blazium-games/blazium-templates --base master --head "$branch" \
+            --title "Update ${NAME}" \
+            --body "Set ${NAME} to ${SHA} so the next catalog release publishes this commit. Opened because a direct push to master was refused."

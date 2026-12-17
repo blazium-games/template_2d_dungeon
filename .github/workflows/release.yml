@@ -19,7 +19,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: blazium-engine/setup-blazium-engine@master
         with:
-          version: latest
+          version: latest-release
+      # A fresh checkout has no .godot/imported cache, so scenes that use imported textures,
+      # fonts, audio or glTF models fail to load until the project is imported once.
+      # glTF models can need a second pass on the first import.
+      - name: Import assets
+        run: |
+          Blazium --headless --path . --import > import.log 2>&1 || true
+          Blazium --headless --path . --import >> import.log 2>&1 || true
+          tail -n 20 import.log
       - name: Autowork
         run: |
           set +e
@@ -43,7 +51,9 @@ jobs:
 
   export:
     needs: test
-    runs-on: ubuntu-latest
+    # The export action installs wine-stable for the Windows icon step; Ubuntu 24.04 has no
+    # wine-stable package, so exports run on 22.04.
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -60,7 +70,7 @@ jobs:
         run: cp project.blazium project.godot
       - uses: blazium-engine/export-blazium-game@master
         with:
-          blazium-version: latest
+          blazium-version: latest-release
           game-name: ${{ github.event.repository.name }}
           platform-name: ${{ matrix.platform }}
       - uses: actions/upload-artifact@v4
