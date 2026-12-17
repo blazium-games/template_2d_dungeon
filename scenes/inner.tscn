@@ -1,6 +1,88 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/presenter.gd" id="1_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_idle_anim_f0.png" id="2_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_idle_anim_f1.png" id="3_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_idle_anim_f2.png" id="4_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_idle_anim_f3.png" id="5_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_run_anim_f0.png" id="6_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_run_anim_f1.png" id="7_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_run_anim_f2.png" id="8_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/knight_m_run_anim_f3.png" id="9_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/coin_anim_f0.png" id="10_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/coin_anim_f1.png" id="11_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/coin_anim_f2.png" id="12_inner"]
+[ext_resource type="Texture2D" path="res://assets/0x72_dungeontileset_ii/coin_anim_f3.png" id="13_inner"]
+[ext_resource type="FontFile" path="res://assets/font_m5x7/m5x7.ttf" id="14_inner"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hero"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_inner")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_inner")
+}],
+"loop": true,
+"name": &"run",
+"speed": 14.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_coin"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_inner")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_inner")
+}],
+"loop": true,
+"name": &"spin",
+"speed": 8.0
+}]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.137, 0.11, 0.216, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.678, 0.255, 0.871, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="Follow" type="Node2D"]
 script = ExtResource("1_inner")
@@ -12,24 +94,127 @@ rows = 16
 
 [node name="SheetLens" type="Camera2D" parent="."]
 position = Vector2(192, 128)
+zoom = Vector2(2, 2)
 
 [node name="Field" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(0, 0, 384, 0, 384, 256, 0, 256)
-color = Color(0.1, 0.1, 0.12, 1)
+polygon = PackedVector2Array(-4, -4, 388, -4, 388, 260, -4, 260)
+color = Color(0.678, 0.255, 0.871, 0.35)
 
 [node name="MapSheet" type="Sprite2D" parent="."]
+texture_filter = 1
 centered = false
 
-[node name="Walker" type="ColorRect" parent="."]
-offset_right = 12
-offset_bottom = 12
-color = Color(0.9, 0.9, 0.95, 1)
+[node name="ExitRing" type="Line2D" parent="."]
+texture_filter = 1
+points = PackedVector2Array(0, 0, 16, 0, 16, 16, 0, 16, 0, 0)
+width = 1.5
+default_color = Color(0.55, 0.5, 0.6, 0.5)
+
+[node name="Walker" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+offset = Vector2(0, -6)
+sprite_frames = SubResource("SpriteFrames_hero")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Token" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_coin")
+animation = &"spin"
+autoplay = "spin"
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
-[node name="Tag" type="Label" parent="Hud"]
-offset_left = 8.0
-offset_top = 8.0
-offset_right = 320.0
-offset_bottom = 32.0
+[node name="Panel" type="Panel" parent="Hud"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 436.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Tag" type="Label" parent="Hud/Panel"]
+offset_left = 14.0
+offset_top = 0.0
+offset_right = 410.0
+offset_bottom = 36.0
+theme_override_fonts/font = ExtResource("14_inner")
+theme_override_font_sizes/font_size = 32
 text = "span"
+
+[node name="Coin" type="AnimatedSprite2D" parent="Hud/Panel"]
+texture_filter = 1
+position = Vector2(24, 50)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_coin")
+animation = &"spin"
+autoplay = "spin"
+
+[node name="Held" type="Label" parent="Hud/Panel"]
+offset_left = 40.0
+offset_top = 32.0
+offset_right = 410.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.85, 0.8, 0.95, 1)
+theme_override_fonts/font = ExtResource("14_inner")
+theme_override_font_sizes/font_size = 32
+text = "no token"
+
+[node name="Keys" type="Label" parent="Hud"]
+offset_left = 760.0
+offset_top = 16.0
+offset_right = 1264.0
+offset_bottom = 84.0
+theme_override_colors/font_color = Color(0.85, 0.8, 0.95, 0.9)
+theme_override_fonts/font = ExtResource("14_inner")
+theme_override_font_sizes/font_size = 32
+text = "WASD move   F token/exit/next
+Space new seed   Esc pause"
+horizontal_alignment = 2
+
+[node name="Note" type="Label" parent="Hud"]
+offset_left = 240.0
+offset_top = 620.0
+offset_right = 1040.0
+offset_bottom = 656.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.137, 0.11, 0.216, 1)
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("14_inner")
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+
+[node name="Made" type="Label" parent="Hud"]
+offset_left = 960.0
+offset_top = 676.0
+offset_right = 1264.0
+offset_bottom = 712.0
+theme_override_colors/font_color = Color(0.82, 0.6, 0.95, 1)
+theme_override_fonts/font = ExtResource("14_inner")
+theme_override_font_sizes/font_size = 32
+text = "Made with Blazium"
+horizontal_alignment = 2
+
+[node name="Paused" type="Label" parent="Hud"]
+visible = false
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.137, 0.11, 0.216, 1)
+theme_override_constants/outline_size = 12
+theme_override_fonts/font = ExtResource("14_inner")
+theme_override_font_sizes/font_size = 64
+text = "Paused
+Esc to resume"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Fade" type="ColorRect" parent="Hud"]
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.137, 0.11, 0.216, 0)
