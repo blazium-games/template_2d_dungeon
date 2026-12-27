@@ -48,15 +48,22 @@ func clamp_span_sec(raw: int) -> int:
 	return clampi(raw, 0, SEC_CAP)
 
 func ids_ready() -> bool:
+	return _check_ids(false)
+
+func _check_ids(warn_if_partial: bool) -> bool:
 	var app := str(ProjectSettings.get_setting("application/crash_reporter/app_id", "")).strip_edges()
 	var build := str(ProjectSettings.get_setting("application/crash_reporter/build_id", "")).strip_edges()
-	return app != "" and build != ""
+	if app != "" and build != "":
+		return true
+	# Both blank is the normal state before this starter is linked to a game.
+	if warn_if_partial and not warned_missing_ids and (app != "" or build != ""):
+		warned_missing_ids = true
+		var missing := "app_id" if app == "" else "build_id"
+		push_warning("Launch events skipped. Set application/crash_reporter/%s to enable them." % missing)
+	return false
 
 func _try_emit(kind: String, fields: Dictionary) -> void:
-	if not ids_ready():
-		if not warned_missing_ids:
-			warned_missing_ids = true
-			push_warning("Launch events skipped until app_id and build_id are both set.")
+	if not _check_ids(true):
 		return
 	var payload := {"event": kind, "anonymous": true}
 	if device_token != "":
