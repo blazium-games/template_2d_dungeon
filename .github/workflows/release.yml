@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: blazium-engine/setup-blazium-engine@master
+      - uses: blazium-games/setup-blazium-engine@master
         with:
           version: latest-release
       # A fresh checkout has no .godot/imported cache, so scenes that use imported textures,
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Project file for the export action
         run: cp project.blazium project.godot
-      - uses: blazium-engine/export-blazium-game@master
+      - uses: blazium-games/export-blazium-game@master
         with:
           blazium-version: latest-release
           game-name: ${{ github.event.repository.name }}
